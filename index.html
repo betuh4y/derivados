@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Empréstimos e Aberturas</title>
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+    <style>
+      :root {
+        --bg-color: #f4f4f4;
+        --card-bg: #ffffff;
+        --text-color: #333;
+        --button-bg: #007bff;
+        --button-hover: #0056b3;
+        --export-button-bg: #28a745;
+        --export-button-hover: #218838;
+        --border-color: #ddd;
+        --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      [data-theme="dark"] {
+        --bg-color: #1a1a1a;
+        --card-bg: #2c2c2c;
+        --text-color: #e0e0e0;
+        --border-color: #444;
+        --shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        transition: background-color 0.3s, color 0.3s;
+      }
+
+      h2,
+      h3 {
+        color: var(--text-color);
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .card {
+        background-color: var(--card-bg);
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        border: 1px solid var(--border-color);
+      }
+
+      input[type="email"],
+      input[type="password"],
+      input[type="date"],
+      input[type="text"],
+      input[type="number"],
+      textarea {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        font-size: 16px;
+        background-color: var(--card-bg);
+        color: var(--text-color);
+      }
+
+      button {
+        background-color: var(--button-bg);
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: background-color 0.2s;
+      }
+
+      button:hover {
+        background-color: var(--button-hover);
+      }
+
+      .download-buttons button,
+      .report-section button {
+        background-color: var(--export-button-bg);
+      }
+
+      .download-buttons button:hover,
+      .report-section button:hover {
+        background-color: var(--export-button-hover);
+      }
+
+      #loanList .card,
+      #openingList .card {
+        margin-top: 15px;
+        padding: 15px;
+      }
+
+      .report-section input[type="text"] {
+        width: 100%;
+        max-width: 300px;
+        display: inline-block;
+        margin-right: 10px;
+      }
+
+      .theme-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background-color: transparent;
+        border: none;
+        font-size: 24px;
+        cursor: pointer;
+        color: var(--text-color);
+      }
+
+      /* Estilos para accordion em mobile */
+      .accordion-header {
+        display: none;
+        cursor: pointer;
+        padding: 10px;
+        background-color: var(--button-bg);
+        color: white;
+        border-radius: 4px;
+        margin-bottom: 10px;
+      }
+
+      .accordion-content {
+        display: block;
+      }
+
+      /* Responsividade */
+      @media (max-width: 768px) {
+        body {
+          margin: 10px;
+        }
+
+        .container {
+          padding: 0 10px;
+        }
+
+        input[type="email"],
+        input[type="password"],
+        input[type="date"],
+        input[type="text"],
+        input[type="number"],
+        textarea {
+          font-size: 14px;
+          padding: 10px;
+        }
+
+        button {
+          font-size: 14px;
+          padding: 10px 15px;
+          width: 100%;
+          margin-bottom: 10px;
+        }
+
+        .report-section input[type="text"] {
+          max-width: 100%;
+          margin-bottom: 10px;
+        }
+
+        .accordion-header {
+          display: block;
+        }
+
+        .accordion-content {
+          display: none;
+        }
+
+        .accordion-content.active {
+          display: block;
+        }
+      }
+    </style>
+    <script type="text/javascript" src="./index.js" defer=""></script>
+    <link rel="stylesheet" href="./index.css">
+    <script type="text/javascript" src="./index.js" defer=""></script>
+    <link rel="stylesheet" href="./index.css">
+  </head>
+
+  <body>
+    <button class="theme-toggle" id="themeToggle" title="Alternar Modo Claro/Escuro">
+      <i class="fas fa-moon"></i>
+    </button>
+    <div class="container">
+      <h2>Sistema de Empréstimos e Aberturas de Embalagens</h2>
+      <div id="authSection" class="card">
+        <h3>Login / Cadastro</h3>
+        <input type="email" id="email" placeholder="Email">
+        <input type="password" id="password" placeholder="Senha">
+        <button id="registerBtn"><i class="fas fa-user-plus"></i> Cadastrar</button>
+        <button id="loginBtn"><i class="fas fa-sign-in-alt"></i> Entrar</button>
+      </div>
+      <div id="loanSection" style="display: none;">
+        <div class="card">
+          <h3 class="accordion-header">Registrar Empréstimo</h3>
+          <div class="accordion-content active">
+            <div class="card">
+              <h4>Informações do Empréstimo</h4>
+              <input type="date" id="dataEmprestimo" placeholder="Data do Empréstimo">
+              <input type="text" id="produto" placeholder="Produto">
+              <input type="number" id="quantidadeEmprestada" placeholder="Quantidade Emprestada">
+              <input type="text" id="distribuidora" placeholder="Distribuidora">
+            </div>
+            <div class="card">
+              <h4>Devolução</h4>
+              <input type="date" id="dataDevolucao" placeholder="Data da Devolução">
+              <input type="number" id="quantidadeDevolvida" placeholder="Quantidade Devolvida">
+              <input type="number" id="saldoDevedor" placeholder="Saldo Devedor" disabled="">
+            </div>
+            <div class="card">
+              <h4>Observações</h4>
+              <textarea id="observacoes" placeholder="Observações"></textarea>
+            </div>
+            <button id="submitLoan"><i class="fas fa-save"></i> Salvar</button>
+            <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Sair</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Registrar Abertura de Embalagem</h3>
+          <div class="accordion-content active">
+            <div class="card">
+              <h4>Informações da Abertura</h4>
+              <input type="date" id="dataAbertura" placeholder="Data da Abertura" value="">
+              <input type="text" id="produtoEmbalado" placeholder="Produto Embalado (ex: Bananda)">
+              <input type="number" id="unidadesPorEmbalagem" placeholder="Unidades por Embalagem (ex: 10)">
+              <input type="text" id="produtoDerivado" placeholder="Produto Derivado (ex: Bananda Unidade)">
+            </div>
+            <button id="submitOpening"><i class="fas fa-box-open"></i> Registrar Abertura</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Exportar Empréstimos</h3>
+          <div class="accordion-content active download-buttons">
+            <button id="exportPdfBtn"><i class="fas fa-file-pdf"></i> Baixar PDF</button>
+            <button id="exportExcelBtn"><i class="fas fa-file-excel"></i> Baixar Excel</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Exportar Aberturas</h3>
+          <div class="accordion-content active download-buttons">
+            <button id="exportPdfOpeningsBtn"><i class="fas fa-file-pdf"></i> Baixar PDF Aberturas</button>
+            <button id="exportExcelOpeningsBtn"><i class="fas fa-file-excel"></i> Baixar Excel Aberturas</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Enviar Relatório por Número</h3>
+          <div class="accordion-content active report-section">
+            <input type="text" id="phoneNumber" placeholder="Número de Telefone (Ex: 5511987654321)" title="Formato: Código do país + DDD + Número. Ex: 5511987654321">
+            <button id="sendReportBtn"><i class="fas fa-paper-plane"></i> Enviar Relatório Empréstimos</button>
+            <button id="sendOpeningsReportBtn"><i class="fas fa-paper-plane"></i> Enviar Relatório Aberturas</button>
+            <small>Para WhatsApp, use o formato completo com código do país (ex: 55 para Brasil).</small>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Seus Empréstimos</h3>
+          <div id="loanList"></div>
+        </div>
+        <div class="card">
+          <h3>Suas Aberturas de Embalagens (Agrupadas por Dia)</h3>
+          <div id="openingList"></div>
+        </div>
+      </div>
+    </div>
+    <script type="module">
+      import {
+        initializeApp
+      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+      import {
+        getAuth,
+        createUserWithEmailAndPassword,
+        signInWithEmailAndPassword,
+        onAuthStateChanged,
+        signOut
+      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+      import {
+        getDatabase,
+        ref,
+        push,
+        set,
+        update,
+        onValue,
+        remove
+      } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+      const firebaseConfig = {
+        apiKey: "AIzaSyDJBdK9I-jtg9ujTc9Xsxr-hnPfkId4wIU",
+        authDomain: "pdv1-77632.firebaseapp.com",
+        databaseURL: "https://pdv1-77632-default-rtdb.firebaseio.com",
+        projectId: "pdv1-77632",
+        storageBucket: "pdv1-77632.firebasestorage.app",
+        messagingSenderId: "246033791117",
+        appId: "1:246033791117:web:7b70b511ea8d8c5ba1cac4",
+        measurementId: "G-NTG13SG6VM"
+      };
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth();
+      const db = getDatabase();
+      let editId = null;
+      let currentLoansData = [];
+      let currentOpeningsData = [];
+      // Função para formatar data no formato brasileiro (DD/MM/YYYY)
+      function formatDateToBR(dateStr) {
+        if (!dateStr) return '';
+        const [year, month, day] = dateStr.split('-');
+        return `${day}/${month}/${year}`;
+      }
+      // Funções de autenticação
+      document.getElementById("registerBtn").onclick = () => {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        createUserWithEmailAndPassword(auth, email, password)
+          .then(() => alert("Usuário registrado!"))
+          .catch(err => alert(err.message));
+      };
+      document.getElementById("loginBtn").onclick = () => {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        signInWithEmailAndPassword(auth, email, password)
+          .then(() => alert("Login realizado!"))
+          .catch(err => alert(err.message));
+      };
+      document.getElementById("logoutBtn").onclick = () => {
+        signOut(auth);
+      };
+      onAuthStateChanged(auth, user => {
+        if (user) {
+          document.getElementById("authSection").style.display = "none";
+          document.getElementById("loanSection").style.display = "block";
+          carregarEmprestimos(user.uid);
+          carregarAberturas(user.uid);
+          // Definir data atual para abertura
+          document.getElementById("dataAbertura").value = new Date().toISOString().split('T')[0];
+        } else {
+          document.getElementById("authSection").style.display = "block";
+          document.getElementById("loanSection").style.display = "none";
+        }
+      });
+      // Função para registrar/editar empréstimo (mantida igual)
+      document.getElementById("submitLoan").onclick = () => {
+        const quantidadeEmprestada = parseInt(document.getElementById("quantidadeEmprestada").value) || 0;
+        const quantidadeDevolvida = parseInt(document.getElementById("quantidadeDevolvida").value) || 0;
+        const saldoDevedor = quantidadeEmprestada - quantidadeDevolvida;
+        const data = {
+          dataEmprestimo: document.getElementById("dataEmprestimo").value,
+          produto: document.getElementById("produto").value,
+          quantidadeEmprestada: quantidadeEmprestada,
+          distribuidora: document.getElementById("distribuidora").value,
+          dataDevolucao: document.getElementById("dataDevolucao").value,
+          quantidadeDevolvida: quantidadeDevolvida,
+          saldoDevedor: saldoDevedor,
+          observacoes: document.getElementById("observacoes").value,
+          devolvido: quantidadeDevolvida >= quantidadeEmprestada
+        };
+        const user = auth.currentUser;
+        if (user) {
+          const baseRef = ref(db, `emprestimos/${user.uid}`);
+          if (editId) {
+            update(ref(db, `emprestimos/${user.uid}/${editId}`), data)
+              .then(() => {
+                alert("Empréstimo atualizado!");
+                editId = null;
+                limparFormularioEmprestimo();
+                carregarEmprestimos(user.uid);
+              });
+          } else {
+            const newLoanRef = push(baseRef);
+            set(newLoanRef, data).then(() => {
+              alert("Empréstimo registrado!");
+              limparFormularioEmprestimo();
+              carregarEmprestimos(user.uid);
+            });
+          }
+        } else {
+          alert("Você precisa estar logado.");
+        }
+      };
+      // Função para registrar abertura de embalagem
+      document.getElementById("submitOpening").onclick = () => {
+        const data = {
+          dataAbertura: document.getElementById("dataAbertura").value,
+          produtoEmbalado: document.getElementById("produtoEmbalado").value,
+          unidadesPorEmbalagem: parseInt(document.getElementById("unidadesPorEmbalagem").value) || 0,
+          produtoDerivado: document.getElementById("produtoDerivado").value
+        };
+        const user = auth.currentUser;
+        if (user) {
+          const baseRef = ref(db, `aberturas/${user.uid}`);
+          const newOpeningRef = push(baseRef);
+          set(newOpeningRef, data).then(() => {
+            alert("Abertura registrada! (Desconto de 1 no estoque de embalados implícito no registro)");
+            limparFormularioAbertura();
+            carregarAberturas(user.uid);
+          });
+        } else {
+          alert("Você precisa estar logado.");
+        }
+        // Nota: Aqui, você pode integrar com um sistema de estoque real para descontar 1 do estoque de embalados.
+        // Por enquanto, o registro serve como log para baixa manual ou futura integração.
+      };
+      // Função para carregar empréstimos (mantida igual)
+      function carregarEmprestimos(uid) {
+        const emprestimosRef = ref(db, `emprestimos/${uid}`);
+        onValue(emprestimosRef, snapshot => {
+          const container = document.getElementById("loanList");
+          container.innerHTML = "";
+          currentLoansData = [];
+          if (snapshot.exists()) {
+            const data = snapshot.val();
+            Object.entries(data).forEach(([key, item]) => {
+              currentLoansData.push({
+                id: key,
+                ...item
+              });
+              const div = document.createElement("div");
+              div.className = "card";
+              div.innerHTML = `
+              <strong>Produto:</strong> ${item.produto}<br>
+              <strong>Data Empréstimo:</strong> ${formatDateToBR(item.dataEmprestimo)}<br>
+              <strong>Quantidade:</strong> ${item.quantidadeEmprestada}<br>
+              <strong>Distribuidora:</strong> ${item.distribuidora}<br>
+              <strong>Data Devolução:</strong> ${formatDateToBR(item.dataDevolucao)}<br>
+              <strong>Devolvida:</strong> ${item.quantidadeDevolvida}<br>
+              <strong>Saldo Devedor:</strong> ${item.saldoDevedor}<br>
+              <strong>Obs.:</strong> ${item.observacoes}<br>
+              <strong>Status:</strong> ${item.devolvido ? '<span style="color: green;">Devolvido</span>' : '<span style="color: red;">Pendente</span>'}<br>
+              <button onclick="editarEmprestimo('${key}')"><i class="fas fa-edit"></i> Editar</button>
+              <button onclick="excluirEmprestimo('${key}')"><i class="fas fa-trash"></i> Excluir</button>
+            `;
+              container.appendChild(div);
+            });
+          } else {
+            container.innerHTML = "Nenhum empréstimo registrado.";
+          }
+        });
+      }
+      // Função para carregar aberturas, agrupadas por dia
+      function carregarAberturas(uid) {
+        const aberturasRef = ref(db, `aberturas/${uid}`);
+        onValue(aberturasRef, snapshot => {
+          const container = document.getElementById("openingList");
+          container.innerHTML = "";
+          currentOpeningsData = [];
+          if (snapshot.exists()) {
+            const data = snapshot.val();
+            Object.entries(data).forEach(([key, item]) => {
+              currentOpeningsData.push({
+                id: key,
+                ...item
+              });
+            });
+            // Ordenar por data descendente
+            currentOpeningsData.sort((a, b) => new Date(b.dataAbertura) - new Date(a.dataAbertura));
+            // Agrupar por data
+            const groupedByDate = currentOpeningsData.reduce((acc, item) => {
+              const dateKey = formatDateToBR(item.dataAbertura);
+              if (!acc[dateKey]) acc[dateKey] = [];
+              acc[dateKey].push(item);
+              return acc;
+            }, {});
+            // Renderizar grupos
+            Object.entries(groupedByDate).forEach(([date, items]) => {
+              const groupDiv = document.createElement("div");
+              groupDiv.className = "card";
+              groupDiv.innerHTML = `<h4>Aberturas em ${date}</h4>`;
+              items.forEach(item => {
+                const itemDiv = document.createElement("div");
+                itemDiv.style.marginBottom = "10px";
+                itemDiv.innerHTML = `
+                  <strong>Produto Embalado:</strong> ${item.produtoEmbalado}<br>
+                  <strong>Unidades por Embalagem:</strong> ${item.unidadesPorEmbalagem}<br>
+                  <strong>Produto Derivado:</strong> ${item.produtoDerivado}<br>
+                  <button onclick="excluirAbertura('${item.id}')"><i class="fas fa-trash"></i> Excluir</button>
+                `;
+                groupDiv.appendChild(itemDiv);
+              });
+              container.appendChild(groupDiv);
+            });
+          } else {
+            container.innerHTML = "Nenhuma abertura registrada.";
+          }
+        });
+      }
+      window.editarEmprestimo = (id) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        const itemRef = ref(db, `emprestimos/${user.uid}/${id}`);
+        onValue(itemRef, snapshot => {
+          if (snapshot.exists()) {
+            const item = snapshot.val();
+            document.getElementById("dataEmprestimo").value = item.dataEmprestimo;
+            document.getElementById("produto").value = item.produto;
+            document.getElementById("quantidadeEmprestada").value = item.quantidadeEmprestada;
+            document.getElementById("distribuidora").value = item.distribuidora;
+            document.getElementById("dataDevolucao").value = item.dataDevolucao;
+            document.getElementById("quantidadeDevolvida").value = item.quantidadeDevolvida;
+            document.getElementById("saldoDevedor").value = item.saldoDevedor;
+            document.getElementById("observacoes").value = item.observacoes;
+            editId = id;
+          }
+        }, {
+          onlyOnce: true
+        });
+      };
+      window.excluirEmprestimo = (id) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        const confirmacao = confirm("Tem certeza que deseja excluir este empréstimo?");
+        if (!confirmacao) return;
+        const itemRef = ref(db, `emprestimos/${user.uid}/${id}`);
+        remove(itemRef)
+          .then(() => {
+            alert("Empréstimo excluído com sucesso!");
+            carregarEmprestimos(user.uid);
+          })
+          .catch(err => alert("Erro ao excluir: " + err.message));
+      };
+      window.excluirAbertura = (id) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        const confirmacao = confirm("Tem certeza que deseja excluir esta abertura?");
+        if (!confirmacao) return;
+        const itemRef = ref(db, `aberturas/${user.uid}/${id}`);
+        remove(itemRef)
+          .then(() => {
+            alert("Abertura excluída com sucesso!");
+            carregarAberturas(user.uid);
+          })
+          .catch(err => alert("Erro ao excluir: " + err.message));
+      };
+
+      function limparFormularioEmprestimo() {
+        document.getElementById("dataEmprestimo").value = "";
+        document.getElementById("produto").value = "";
+        document.getElementById("quantidadeEmprestada").value = "";
+        document.getElementById("distribuidora").value = "";
+        document.getElementById("dataDevolucao").value = "";
+        document.getElementById("quantidadeDevolvida").value = "";
+        document.getElementById("saldoDevedor").value = "";
+        document.getElementById("observacoes").value = "";
+      }
+
+      function limparFormularioAbertura() {
+        document.getElementById("produtoEmbalado").value = "";
+        document.getElementById("unidadesPorEmbalagem").value = "";
+        document.getElementById("produtoDerivado").value = "";
+        // Manter data atual
+        document.getElementById("dataAbertura").value = new Date().toISOString().split('T')[0];
+      }
+      // Função auxiliar para carregar imagem como base64
+      function getBase64Image(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'Anonymous';
+          img.src = url;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const dataURL = canvas.toDataURL('image/png');
+            resolve(dataURL);
+          };
+          img.onerror = (err) => reject(err);
+        });
+      }
+      // Exportação para PDF de empréstimos (mantida igual)
+      document.getElementById("exportPdfBtn").onclick = async () => {
+        if (currentLoansData.length === 0) {
+          alert("Não há empréstimos para exportar.");
+          return;
+        }
+        const {
+          jsPDF
+        } = window.jspdf;
+        const doc = new jsPDF();
+        let startY = 20;
+        try {
+          const imageUrl = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQah2QIOfwC0zx1PXhE11jprq5zvwglscFUFA&s';
+          const imageData = await getBase64Image(imageUrl);
+          doc.addImage(imageData, 'PNG', 10, 10, 40, 40); // Posição e tamanho da imagem (ajuste conforme necessário)
+          doc.setFontSize(16);
+          doc.text("Relatório De Empréstimos Casa Pedro Ferreira", 55, 30); // Ajuste a posição do texto para ao lado da imagem
+          startY = 50; // Ajuste o início da tabela abaixo da imagem e título
+        } catch (e) {
+          console.error("Erro ao carregar imagem:", e);
+          // Prosseguir sem imagem
+          doc.setFontSize(16);
+          doc.text("Relatório de Empréstimos", 10, 10);
+          startY = 20;
+        }
+        const tableColumn = ["Produto", "Data Empréstimo", "Qtde. Empr.", "Distribuidora", "Data Dev.", "Qtde. Dev.", "Saldo Devedor", "Status"];
+        const tableRows = [];
+        currentLoansData.forEach(loan => {
+          const loanData = [
+            loan.produto,
+            formatDateToBR(loan.dataEmprestimo),
+            loan.quantidadeEmprestada,
+            loan.distribuidora,
+            formatDateToBR(loan.dataDevolucao),
+            loan.quantidadeDevolvida,
+            loan.saldoDevedor,
+            loan.devolvido ? "Devolvido" : "Pendente"
+          ];
+          tableRows.push(loanData);
+        });
+        doc.autoTable({
+          head: [tableColumn],
+          body: tableRows,
+          startY: startY,
+          styles: {
+            fontSize: 8,
+            cellPadding: 2,
+            overflow: 'linebreak'
+          },
+          headStyles: {
+            fillColor: [40, 167, 69],
+            textColor: [255, 255, 255]
+          },
+          alternateRowStyles: {
+            fillColor: [240, 240, 240]
+          }
+        });
+        doc.save("relatorio_emprestimos.pdf");
+      };
+      // Exportação para PDF de aberturas
+      document.getElementById("exportPdfOpeningsBtn").onclick = async () => {
+        if (currentOpeningsData.length === 0) {
+          alert("Não há aberturas para exportar.");
+          return;
+        }
+        const {
+          jsPDF
+        } = window.jspdf;
+        const doc = new jsPDF();
+        let startY = 20;
+        try {
+          const imageUrl = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQah2QIOfwC0zx1PXhE11jprq5zvwglscFUFA&s';
+          const imageData = await getBase64Image(imageUrl);
+          doc.addImage(imageData, 'PNG', 10, 10, 40, 40);
+          doc.setFontSize(16);
+          doc.text("Relatório De Aberturas Casa Pedro Ferreira", 55, 30);
+          startY = 50;
+        } catch (e) {
+          console.error("Erro ao carregar imagem:", e);
+          doc.setFontSize(16);
+          doc.text("Relatório de Aberturas", 10, 10);
+          startY = 20;
+        }
+        const tableColumn = ["Data Abertura", "Produto Embalado", "Unidades por Embalagem", "Produto Derivado"];
+        const tableRows = [];
+        currentOpeningsData.forEach(opening => {
+          const openingData = [
+            formatDateToBR(opening.dataAbertura),
+            opening.produtoEmbalado,
+            opening.unidadesPorEmbalagem,
+            opening.produtoDerivado
+          ];
+          tableRows.push(openingData);
+        });
+        doc.autoTable({
+          head: [tableColumn],
+          body: tableRows,
+          startY: startY,
+          styles: {
+            fontSize: 8,
+            cellPadding: 2,
+            overflow: 'linebreak'
+          },
+          headStyles: {
+            fillColor: [40, 167, 69],
+            textColor: [255, 255, 255]
+          },
+          alternateRowStyles: {
+            fillColor: [240, 240, 240]
+          }
+        });
+        doc.save("relatorio_aberturas.pdf");
+      };
+      // Exportação para Excel de empréstimos (mantida igual)
+      document.getElementById("exportExcelBtn").onclick = () => {
+        if (currentLoansData.length === 0) {
+          alert("Não há empréstimos para exportar.");
+          return;
+        }
+        const worksheet = XLSX.utils.json_to_sheet(currentLoansData.map(loan => ({
+          "Produto": loan.produto,
+          "Data Empréstimo": formatDateToBR(loan.dataEmprestimo),
+          "Quantidade Emprestada": loan.quantidadeEmprestada,
+          "Distribuidora": loan.distribuidora,
+          "Data Devolução": formatDateToBR(loan.dataDevolucao),
+          "Quantidade Devolvida": loan.quantidadeDevolvida,
+          "Saldo Devedor": loan.saldoDevedor,
+          "Observações": loan.observacoes,
+          "Status": loan.devolvido ? "Devolvido" : "Pendente"
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Empréstimos");
+        XLSX.writeFile(workbook, "relatorio_emprestimos.xlsx");
+      };
+      // Exportação para Excel de aberturas
+      document.getElementById("exportExcelOpeningsBtn").onclick = () => {
+        if (currentOpeningsData.length === 0) {
+          alert("Não há aberturas para exportar.");
+          return;
+        }
+        const worksheet = XLSX.utils.json_to_sheet(currentOpeningsData.map(opening => ({
+          "Data Abertura": formatDateToBR(opening.dataAbertura),
+          "Produto Embalado": opening.produtoEmbalado,
+          "Unidades por Embalagem": opening.unidadesPorEmbalagem,
+          "Produto Derivado": opening.produtoDerivado
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Aberturas");
+        XLSX.writeFile(workbook, "relatorio_aberturas.xlsx");
+      };
+      // Enviar relatório de empréstimos por número (mantido igual)
+      document.getElementById("sendReportBtn").onclick = () => {
+        const phoneNumber = document.getElementById("phoneNumber").value.trim();
+        if (!phoneNumber) {
+          alert("Por favor, insira um número de telefone.");
+          return;
+        }
+        if (currentLoansData.length === 0) {
+          alert("Não há empréstimos para enviar no relatório.");
+          return;
+        }
+        let reportMessage = "Relatório de Empréstimos:\n\n";
+        currentLoansData.forEach(loan => {
+          reportMessage += `Produto: ${loan.produto}\n`;
+          reportMessage += `Data Empréstimo: ${formatDateToBR(loan.dataEmprestimo)}\n`;
+          reportMessage += `Quantidade Emprestada: ${loan.quantidadeEmprestada}\n`;
+          reportMessage += `Distribuidora: ${loan.distribuidora}\n`;
+          reportMessage += `Data Devolução: ${formatDateToBR(loan.dataDevolucao)}\n`;
+          reportMessage += `Quantidade Devolvida: ${loan.quantidadeDevolvida}\n`;
+          reportMessage += `Saldo Devedor: ${loan.saldoDevedor}\n`;
+          reportMessage += `Status: ${loan.devolvido ? "Devolvido" : "Pendente"}\n`;
+          reportMessage += `--------------------------------------\n`;
+        });
+        const confirmSend = confirm("Isso abrirá o WhatsApp/SMS com a mensagem preenchida. Deseja continuar?");
+        if (confirmSend) {
+          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(reportMessage)}`;
+          window.open(whatsappUrl, '_blank');
+          alert("Tentando abrir o WhatsApp para enviar o relatório. Se não funcionar, verifique se o número está correto e se o WhatsApp está configurado.");
+        }
+      };
+      // Enviar relatório de aberturas por número
+      document.getElementById("sendOpeningsReportBtn").onclick = () => {
+        const phoneNumber = document.getElementById("phoneNumber").value.trim();
+        if (!phoneNumber) {
+          alert("Por favor, insira um número de telefone.");
+          return;
+        }
+        if (currentOpeningsData.length === 0) {
+          alert("Não há aberturas para enviar no relatório.");
+          return;
+        }
+        let reportMessage = "Relatório de Aberturas de Embalagens:\n\n";
+        currentOpeningsData.forEach(opening => {
+          reportMessage += `Data Abertura: ${formatDateToBR(opening.dataAbertura)}\n`;
+          reportMessage += `Produto Embalado: ${opening.produtoEmbalado}\n`;
+          reportMessage += `Unidades por Embalagem: ${opening.unidadesPorEmbalagem}\n`;
+          reportMessage += `Produto Derivado: ${opening.produtoDerivado}\n`;
+          reportMessage += `--------------------------------------\n`;
+        });
+        const confirmSend = confirm("Isso abrirá o WhatsApp/SMS com a mensagem preenchida. Deseja continuar?");
+        if (confirmSend) {
+          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(reportMessage)}`;
+          window.open(whatsappUrl, '_blank');
+          alert("Tentando abrir o WhatsApp para enviar o relatório. Se não funcionar, verifique se o número está correto e se o WhatsApp está configurado.");
+        }
+      };
+      // Cálculo automático do saldo devedor (mantido igual)
+      document.getElementById("quantidadeEmprestada").addEventListener("input", calcularSaldoDevedor);
+      document.getElementById("quantidadeDevolvida").addEventListener("input", calcularSaldoDevedor);
+
+      function calcularSaldoDevedor() {
+        const quantidadeEmprestada = parseInt(document.getElementById("quantidadeEmprestada").value) || 0;
+        const quantidadeDevolvida = parseInt(document.getElementById("quantidadeDevolvida").value) || 0;
+        const saldoDevedor = quantidadeEmprestada - quantidadeDevolvida;
+        document.getElementById("saldoDevedor").value = saldoDevedor;
+      }
+      // Modo escuro (mantido igual)
+      const themeToggle = document.getElementById("themeToggle");
+      themeToggle.addEventListener("click", () => {
+        const currentTheme = document.body.getAttribute("data-theme") || "light";
+        const newTheme = currentTheme === "light" ? "dark" : "light";
+        document.body.setAttribute("data-theme", newTheme);
+        themeToggle.innerHTML = newTheme === "light" ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+        localStorage.setItem("theme", newTheme);
+      });
+      // Carregar tema salvo
+      const savedTheme = localStorage.getItem("theme") || "light";
+      document.body.setAttribute("data-theme", savedTheme);
+      themeToggle.innerHTML = savedTheme === "light" ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+      // Funcionalidade de accordion
+      document.querySelectorAll(".accordion-header").forEach(header => {
+        header.addEventListener("click", () => {
+          const content = header.nextElementSibling;
+          content.classList.toggle("active");
+        });
+      });
+    </script>
+
+  </body>
+
+</html>

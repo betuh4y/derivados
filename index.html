@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Empréstimos e Aberturas</title>
+    <title>Sistema de Controle de PIX e Gastos Uber</title>
     <!-- Font Awesome para ícones -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -12,196 +11,188 @@
     <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
     <style>
       :root {
-        --bg-color: #f4f4f4;
+        --bg-color: #f0f4f8;
         --card-bg: #ffffff;
-        --text-color: #333;
-        --button-bg: #007bff;
-        --button-hover: #0056b3;
-        --export-button-bg: #28a745;
-        --export-button-hover: #218838;
-        --border-color: #ddd;
-        --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        --text-color: #2c3e50;
+        --button-bg: #3498db;
+        --button-hover: #2980b9;
+        --export-button-bg: #27ae60;
+        --export-button-hover: #219653;
+        --border-color: #bdc3c7;
+        --shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        --accent-color: #e74c3c;
       }
-
       [data-theme="dark"] {
-        --bg-color: #1a1a1a;
-        --card-bg: #2c2c2c;
-        --text-color: #e0e0e0;
-        --border-color: #444;
-        --shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        --bg-color: #2c3e50;
+        --card-bg: #34495e;
+        --text-color: #ecf0f1;
+        --border-color: #7f8c8d;
+        --shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        --button-bg: #2980b9;
+        --button-hover: #3498db;
+        --export-button-bg: #219653;
+        --export-button-hover: #27ae60;
       }
-
       * {
         box-sizing: border-box;
+        margin: 0;
+        padding: 0;
       }
-
       body {
-        font-family: Arial, sans-serif;
-        margin: 20px;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        margin: 0;
+        padding: 10px;
         background-color: var(--bg-color);
         color: var(--text-color);
         transition: background-color 0.3s, color 0.3s;
+        line-height: 1.6;
       }
-
       h2,
-      h3 {
+      h3,
+      h4 {
         color: var(--text-color);
+        margin-bottom: 10px;
       }
-
       .container {
-        max-width: 1200px;
+        max-width: 800px;
         margin: 0 auto;
       }
-
       .card {
         background-color: var(--card-bg);
-        padding: 20px;
-        margin-bottom: 20px;
-        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 12px;
         box-shadow: var(--shadow);
         border: 1px solid var(--border-color);
       }
-
       input[type="email"],
       input[type="password"],
       input[type="date"],
       input[type="text"],
       input[type="number"],
+      select,
       textarea {
         width: 100%;
         padding: 12px;
-        margin-bottom: 15px;
+        margin-bottom: 12px;
         border: 1px solid var(--border-color);
-        border-radius: 4px;
+        border-radius: 8px;
         font-size: 16px;
         background-color: var(--card-bg);
         color: var(--text-color);
+        transition: border-color 0.3s;
       }
-
+      input:focus,
+      select:focus,
+      textarea:focus {
+        border-color: var(--button-bg);
+        outline: none;
+      }
       button {
         background-color: var(--button-bg);
         color: white;
         padding: 12px 20px;
         border: none;
-        border-radius: 4px;
+        border-radius: 8px;
         cursor: pointer;
         font-size: 16px;
-        display: inline-flex;
+        display: flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
-        transition: background-color 0.2s;
+        transition: background-color 0.3s, transform 0.2s;
+        width: 100%;
+        margin-bottom: 10px;
       }
-
       button:hover {
         background-color: var(--button-hover);
+        transform: translateY(-2px);
       }
-
       .download-buttons button,
       .report-section button {
         background-color: var(--export-button-bg);
       }
-
       .download-buttons button:hover,
       .report-section button:hover {
         background-color: var(--export-button-hover);
       }
-
-      #loanList .card,
-      #openingList .card {
+      #pixList .card,
+      #uberList .card {
         margin-top: 15px;
         padding: 15px;
+        border-left: 4px solid var(--accent-color);
       }
-
       .report-section input[type="text"] {
-        width: 100%;
-        max-width: 300px;
-        display: inline-block;
-        margin-right: 10px;
+        max-width: 100%;
       }
-
       .theme-toggle {
         position: fixed;
-        top: 20px;
-        right: 20px;
+        top: 10px;
+        right: 10px;
         background-color: transparent;
         border: none;
         font-size: 24px;
         cursor: pointer;
         color: var(--text-color);
+        z-index: 10;
       }
-
       /* Estilos para accordion em mobile */
       .accordion-header {
-        display: none;
         cursor: pointer;
-        padding: 10px;
+        padding: 12px;
         background-color: var(--button-bg);
         color: white;
-        border-radius: 4px;
+        border-radius: 8px;
         margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
       }
-
+      .accordion-header::after {
+        content: '\f078'; /* Font Awesome chevron-down */
+        font-family: "Font Awesome 6 Free";
+        font-weight: 900;
+      }
+      .accordion-header.active::after {
+        content: '\f077'; /* chevron-up */
+      }
       .accordion-content {
+        display: none;
+      }
+      .accordion-content.active {
         display: block;
       }
-
       /* Responsividade */
       @media (max-width: 768px) {
-        body {
-          margin: 10px;
+        .accordion-header {
+          display: flex;
         }
-
-        .container {
-          padding: 0 10px;
-        }
-
-        input[type="email"],
-        input[type="password"],
-        input[type="date"],
-        input[type="text"],
-        input[type="number"],
-        textarea {
-          font-size: 14px;
-          padding: 10px;
-        }
-
         button {
           font-size: 14px;
-          padding: 10px 15px;
-          width: 100%;
-          margin-bottom: 10px;
         }
-
-        .report-section input[type="text"] {
-          max-width: 100%;
-          margin-bottom: 10px;
-        }
-
-        .accordion-header {
-          display: block;
-        }
-
-        .accordion-content {
-          display: none;
-        }
-
-        .accordion-content.active {
-          display: block;
+        .card {
+          padding: 12px;
         }
       }
+      /* Estilos para resumos */
+      .summary {
+        font-weight: bold;
+        margin: 5px 0;
+        padding: 8px;
+        background-color: rgba(0, 0, 0, 0.05);
+        border-radius: 6px;
+      }
+      .summary span {
+        color: var(--accent-color);
+      }
     </style>
-    <script type="text/javascript" src="./index.js" defer=""></script>
-    <link rel="stylesheet" href="./index.css">
-    <script type="text/javascript" src="./index.js" defer=""></script>
-    <link rel="stylesheet" href="./index.css">
   </head>
-
   <body>
     <button class="theme-toggle" id="themeToggle" title="Alternar Modo Claro/Escuro">
       <i class="fas fa-moon"></i>
     </button>
     <div class="container">
-      <h2>Sistema de Empréstimos e Aberturas de Embalagens</h2>
+      <h2>Sistema de Controle de PIX e Gastos Uber</h2>
       <div id="authSection" class="card">
         <h3>Login / Cadastro</h3>
         <input type="email" id="email" placeholder="Email">
@@ -209,75 +200,92 @@
         <button id="registerBtn"><i class="fas fa-user-plus"></i> Cadastrar</button>
         <button id="loginBtn"><i class="fas fa-sign-in-alt"></i> Entrar</button>
       </div>
-      <div id="loanSection" style="display: none;">
+      <div id="pixSection" style="display: none;">
         <div class="card">
-          <h3 class="accordion-header">Registrar Empréstimo</h3>
+          <h3 class="accordion-header">Registrar Transação PIX</h3>
+          <div class="accordion-content">
+            <input type="date" id="dataTransacao" placeholder="Data da Transação">
+            <select id="tipoTransacao">
+              <option value="entrada">Entrada (Recebimento)</option>
+              <option value="saida">Saída (Retirada/Saque)</option>
+            </select>
+            <input type="number" id="valorTransacao" placeholder="Valor (R$)" step="0.01">
+            <textarea id="descricaoTransacao" placeholder="Descrição (ex: Saque solicitado pela mãe)"></textarea>
+            <button id="submitTransacao"><i class="fas fa-money-bill-wave"></i> Registrar</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Definir Saldo Inicial</h3>
+          <div class="accordion-content">
+            <input type="number" id="saldoInicial" placeholder="Saldo Inicial Total (R$)" step="0.01">
+            <button id="setSaldoInicial"><i class="fas fa-bank"></i> Definir Saldo</button>
+          </div>
+        </div>
+        <!-- Nova seção para Gastos Uber -->
+        <div class="card">
+          <h3 class="accordion-header">Registrar Gasto Uber</h3>
+          <div class="accordion-content">
+            <input type="date" id="dataUber" placeholder="Data do Gasto">
+            <input type="number" id="valorUber" placeholder="Valor (R$)" step="0.01">
+            <textarea id="descricaoUber" placeholder="Descrição (ex: Viagem para o centro)"></textarea>
+            <button id="submitUber"><i class="fas fa-car"></i> Registrar Gasto Uber</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Exportar Relatórios</h3>
+          <div class="accordion-content download-buttons">
+            <button id="exportPdfPixBtn"><i class="fas fa-file-pdf"></i> Baixar PDF PIX</button>
+            <button id="exportExcelPixBtn"><i class="fas fa-file-excel"></i> Baixar Excel PIX</button>
+            <button id="exportPdfUberBtn"><i class="fas fa-file-pdf"></i> Baixar PDF Uber</button>
+            <button id="exportExcelUberBtn"><i class="fas fa-file-excel"></i> Baixar Excel Uber</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Enviar Relatório</h3>
+          <div class="accordion-content report-section">
+            <input type="text" id="phoneNumber" placeholder="Número de Telefone (ex: 5511987654321)">
+            <button id="sendPixReportBtn"><i class="fas fa-paper-plane"></i> Enviar Relatório PIX</button>
+            <button id="sendUberReportBtn"><i class="fas fa-paper-plane"></i> Enviar Relatório Uber</button>
+            <small>Formato: Código do país + DDD + Número.</small>
+          </div>
+        </div>
+        <div class="card">
+          <h3 class="accordion-header">Resumo Financeiro PIX</h3>
           <div class="accordion-content active">
-            <div class="card">
-              <h4>Informações do Empréstimo</h4>
-              <input type="date" id="dataEmprestimo" placeholder="Data do Empréstimo">
-              <input type="text" id="produto" placeholder="Produto">
-              <input type="number" id="quantidadeEmprestada" placeholder="Quantidade Emprestada">
-              <input type="text" id="distribuidora" placeholder="Distribuidora">
+            <div id="pixSummary">
+              <p class="summary">Saldo Total Atual: R$ <span id="saldoTotal">0.00</span></p>
+              <p class="summary">Entradas no Mês: R$ <span id="entradasMes">0.00</span></p>
+              <p class="summary">Saídas no Mês: R$ <span id="saidasMes">0.00</span></p>
+              <p class="summary">Entradas na Semana: R$ <span id="entradasSemana">0.00</span></p>
+              <p class="summary">Saídas na Semana: R$ <span id="saidasSemana">0.00</span></p>
+              <p class="summary">Entradas no Dia: R$ <span id="entradasDia">0.00</span></p>
+              <p class="summary">Saídas no Dia: R$ <span id="saidasDia">0.00</span></p>
             </div>
-            <div class="card">
-              <h4>Devolução</h4>
-              <input type="date" id="dataDevolucao" placeholder="Data da Devolução">
-              <input type="number" id="quantidadeDevolvida" placeholder="Quantidade Devolvida">
-              <input type="number" id="saldoDevedor" placeholder="Saldo Devedor" disabled="">
-            </div>
-            <div class="card">
-              <h4>Observações</h4>
-              <textarea id="observacoes" placeholder="Observações"></textarea>
-            </div>
-            <button id="submitLoan"><i class="fas fa-save"></i> Salvar</button>
-            <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Sair</button>
           </div>
         </div>
         <div class="card">
-          <h3 class="accordion-header">Registrar Abertura de Embalagem</h3>
+          <h3 class="accordion-header">Resumo Gastos Uber</h3>
           <div class="accordion-content active">
-            <div class="card">
-              <h4>Informações da Abertura</h4>
-              <input type="date" id="dataAbertura" placeholder="Data da Abertura" value="">
-              <input type="text" id="produtoEmbalado" placeholder="Produto Embalado (ex: Bananda)">
-              <input type="number" id="unidadesPorEmbalagem" placeholder="Unidades por Embalagem (ex: 10)">
-              <input type="text" id="produtoDerivado" placeholder="Produto Derivado (ex: Bananda Unidade)">
+            <div id="uberSummary">
+              <p class="summary">Total Gastos no Mês: R$ <span id="gastosUberMes">0.00</span></p>
+              <p class="summary">Total Gastos na Semana: R$ <span id="gastosUberSemana">0.00</span></p>
+              <p class="summary">Total Gastos no Dia: R$ <span id="gastosUberDia">0.00</span></p>
             </div>
-            <button id="submitOpening"><i class="fas fa-box-open"></i> Registrar Abertura</button>
           </div>
         </div>
         <div class="card">
-          <h3 class="accordion-header">Exportar Empréstimos</h3>
-          <div class="accordion-content active download-buttons">
-            <button id="exportPdfBtn"><i class="fas fa-file-pdf"></i> Baixar PDF</button>
-            <button id="exportExcelBtn"><i class="fas fa-file-excel"></i> Baixar Excel</button>
+          <h3 class="accordion-header">Transações PIX</h3>
+          <div class="accordion-content active">
+            <div id="pixList"></div>
           </div>
         </div>
         <div class="card">
-          <h3 class="accordion-header">Exportar Aberturas</h3>
-          <div class="accordion-content active download-buttons">
-            <button id="exportPdfOpeningsBtn"><i class="fas fa-file-pdf"></i> Baixar PDF Aberturas</button>
-            <button id="exportExcelOpeningsBtn"><i class="fas fa-file-excel"></i> Baixar Excel Aberturas</button>
+          <h3 class="accordion-header">Gastos Uber</h3>
+          <div class="accordion-content active">
+            <div id="uberList"></div>
           </div>
         </div>
-        <div class="card">
-          <h3 class="accordion-header">Enviar Relatório por Número</h3>
-          <div class="accordion-content active report-section">
-            <input type="text" id="phoneNumber" placeholder="Número de Telefone (Ex: 5511987654321)" title="Formato: Código do país + DDD + Número. Ex: 5511987654321">
-            <button id="sendReportBtn"><i class="fas fa-paper-plane"></i> Enviar Relatório Empréstimos</button>
-            <button id="sendOpeningsReportBtn"><i class="fas fa-paper-plane"></i> Enviar Relatório Aberturas</button>
-            <small>Para WhatsApp, use o formato completo com código do país (ex: 55 para Brasil).</small>
-          </div>
-        </div>
-        <div class="card">
-          <h3>Seus Empréstimos</h3>
-          <div id="loanList"></div>
-        </div>
-        <div class="card">
-          <h3>Suas Aberturas de Embalagens (Agrupadas por Dia)</h3>
-          <div id="openingList"></div>
-        </div>
+        <button id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Sair</button>
       </div>
     </div>
     <script type="module">
@@ -313,15 +321,24 @@
       const app = initializeApp(firebaseConfig);
       const auth = getAuth();
       const db = getDatabase();
-      let editId = null;
-      let currentLoansData = [];
-      let currentOpeningsData = [];
+      let currentPixData = [];
+      let currentUberData = [];
+      let saldoInicial = 0.00;
+
       // Função para formatar data no formato brasileiro (DD/MM/YYYY)
       function formatDateToBR(dateStr) {
         if (!dateStr) return '';
         const [year, month, day] = dateStr.split('-');
         return `${day}/${month}/${year}`;
       }
+
+      // Função para calcular número da semana no ano
+      function getWeekNumber(date) {
+        const startDate = new Date(date.getFullYear(), 0, 1);
+        const days = Math.floor((date - startDate) / (24 * 60 * 60 * 1000));
+        return Math.ceil((date.getDay() + 1 + days) / 7);
+      }
+
       // Funções de autenticação
       document.getElementById("registerBtn").onclick = () => {
         const email = document.getElementById("email").value;
@@ -343,134 +360,146 @@
       onAuthStateChanged(auth, user => {
         if (user) {
           document.getElementById("authSection").style.display = "none";
-          document.getElementById("loanSection").style.display = "block";
-          carregarEmprestimos(user.uid);
-          carregarAberturas(user.uid);
-          // Definir data atual para abertura
-          document.getElementById("dataAbertura").value = new Date().toISOString().split('T')[0];
+          document.getElementById("pixSection").style.display = "block";
+          carregarTransacoesPix(user.uid);
+          carregarGastosUber(user.uid);
+          carregarSaldoInicial(user.uid);
+          // Definir data atual para transação e uber
+          document.getElementById("dataTransacao").value = new Date().toISOString().split('T')[0];
+          document.getElementById("dataUber").value = new Date().toISOString().split('T')[0];
         } else {
           document.getElementById("authSection").style.display = "block";
-          document.getElementById("loanSection").style.display = "none";
+          document.getElementById("pixSection").style.display = "none";
         }
       });
-      // Função para registrar/editar empréstimo (mantida igual)
-      document.getElementById("submitLoan").onclick = () => {
-        const quantidadeEmprestada = parseInt(document.getElementById("quantidadeEmprestada").value) || 0;
-        const quantidadeDevolvida = parseInt(document.getElementById("quantidadeDevolvida").value) || 0;
-        const saldoDevedor = quantidadeEmprestada - quantidadeDevolvida;
-        const data = {
-          dataEmprestimo: document.getElementById("dataEmprestimo").value,
-          produto: document.getElementById("produto").value,
-          quantidadeEmprestada: quantidadeEmprestada,
-          distribuidora: document.getElementById("distribuidora").value,
-          dataDevolucao: document.getElementById("dataDevolucao").value,
-          quantidadeDevolvida: quantidadeDevolvida,
-          saldoDevedor: saldoDevedor,
-          observacoes: document.getElementById("observacoes").value,
-          devolvido: quantidadeDevolvida >= quantidadeEmprestada
-        };
+
+      // Função para definir saldo inicial
+      document.getElementById("setSaldoInicial").onclick = () => {
+        const saldo = parseFloat(document.getElementById("saldoInicial").value) || 0.00;
         const user = auth.currentUser;
         if (user) {
-          const baseRef = ref(db, `emprestimos/${user.uid}`);
-          if (editId) {
-            update(ref(db, `emprestimos/${user.uid}/${editId}`), data)
-              .then(() => {
-                alert("Empréstimo atualizado!");
-                editId = null;
-                limparFormularioEmprestimo();
-                carregarEmprestimos(user.uid);
-              });
-          } else {
-            const newLoanRef = push(baseRef);
-            set(newLoanRef, data).then(() => {
-              alert("Empréstimo registrado!");
-              limparFormularioEmprestimo();
-              carregarEmprestimos(user.uid);
-            });
-          }
-        } else {
-          alert("Você precisa estar logado.");
-        }
-      };
-      // Função para registrar abertura de embalagem
-      document.getElementById("submitOpening").onclick = () => {
-        const data = {
-          dataAbertura: document.getElementById("dataAbertura").value,
-          produtoEmbalado: document.getElementById("produtoEmbalado").value,
-          unidadesPorEmbalagem: parseInt(document.getElementById("unidadesPorEmbalagem").value) || 0,
-          produtoDerivado: document.getElementById("produtoDerivado").value
-        };
-        const user = auth.currentUser;
-        if (user) {
-          const baseRef = ref(db, `aberturas/${user.uid}`);
-          const newOpeningRef = push(baseRef);
-          set(newOpeningRef, data).then(() => {
-            alert("Abertura registrada! (Desconto de 1 no estoque de embalados implícito no registro)");
-            limparFormularioAbertura();
-            carregarAberturas(user.uid);
+          const saldoRef = ref(db, `saldoInicial/${user.uid}`);
+          set(saldoRef, { valor: saldo }).then(() => {
+            alert("Saldo inicial definido!");
+            carregarSaldoInicial(user.uid);
+            carregarTransacoesPix(user.uid); // Atualiza saldo total
           });
         } else {
           alert("Você precisa estar logado.");
         }
-        // Nota: Aqui, você pode integrar com um sistema de estoque real para descontar 1 do estoque de embalados.
-        // Por enquanto, o registro serve como log para baixa manual ou futura integração.
       };
-      // Função para carregar empréstimos (mantida igual)
-      function carregarEmprestimos(uid) {
-        const emprestimosRef = ref(db, `emprestimos/${uid}`);
-        onValue(emprestimosRef, snapshot => {
-          const container = document.getElementById("loanList");
-          container.innerHTML = "";
-          currentLoansData = [];
-          if (snapshot.exists()) {
-            const data = snapshot.val();
-            Object.entries(data).forEach(([key, item]) => {
-              currentLoansData.push({
-                id: key,
-                ...item
-              });
-              const div = document.createElement("div");
-              div.className = "card";
-              div.innerHTML = `
-              <strong>Produto:</strong> ${item.produto}<br>
-              <strong>Data Empréstimo:</strong> ${formatDateToBR(item.dataEmprestimo)}<br>
-              <strong>Quantidade:</strong> ${item.quantidadeEmprestada}<br>
-              <strong>Distribuidora:</strong> ${item.distribuidora}<br>
-              <strong>Data Devolução:</strong> ${formatDateToBR(item.dataDevolucao)}<br>
-              <strong>Devolvida:</strong> ${item.quantidadeDevolvida}<br>
-              <strong>Saldo Devedor:</strong> ${item.saldoDevedor}<br>
-              <strong>Obs.:</strong> ${item.observacoes}<br>
-              <strong>Status:</strong> ${item.devolvido ? '<span style="color: green;">Devolvido</span>' : '<span style="color: red;">Pendente</span>'}<br>
-              <button onclick="editarEmprestimo('${key}')"><i class="fas fa-edit"></i> Editar</button>
-              <button onclick="excluirEmprestimo('${key}')"><i class="fas fa-trash"></i> Excluir</button>
-            `;
-              container.appendChild(div);
-            });
-          } else {
-            container.innerHTML = "Nenhum empréstimo registrado.";
-          }
+
+      // Função para registrar transação PIX
+      document.getElementById("submitTransacao").onclick = () => {
+        const valor = parseFloat(document.getElementById("valorTransacao").value) || 0.00;
+        if (valor <= 0) {
+          alert("Valor deve ser maior que zero.");
+          return;
+        }
+        const data = {
+          dataTransacao: document.getElementById("dataTransacao").value,
+          tipo: document.getElementById("tipoTransacao").value,
+          valor: valor,
+          descricao: document.getElementById("descricaoTransacao").value
+        };
+        const user = auth.currentUser;
+        if (user) {
+          const baseRef = ref(db, `transacoesPix/${user.uid}`);
+          const newTransacaoRef = push(baseRef);
+          set(newTransacaoRef, data).then(() => {
+            alert("Transação registrada!");
+            limparFormularioTransacao();
+            carregarTransacoesPix(user.uid);
+          });
+        } else {
+          alert("Você precisa estar logado.");
+        }
+      };
+
+      // Nova função para registrar gasto Uber
+      document.getElementById("submitUber").onclick = () => {
+        const valor = parseFloat(document.getElementById("valorUber").value) || 0.00;
+        if (valor <= 0) {
+          alert("Valor deve ser maior que zero.");
+          return;
+        }
+        const data = {
+          dataUber: document.getElementById("dataUber").value,
+          valor: valor,
+          descricao: document.getElementById("descricaoUber").value
+        };
+        const user = auth.currentUser;
+        if (user) {
+          const baseRef = ref(db, `uberExpenses/${user.uid}`);
+          const newUberRef = push(baseRef);
+          set(newUberRef, data).then(() => {
+            alert("Gasto Uber registrado!");
+            limparFormularioUber();
+            carregarGastosUber(user.uid);
+          });
+        } else {
+          alert("Você precisa estar logado.");
+        }
+      };
+
+      // Função para carregar saldo inicial
+      function carregarSaldoInicial(uid) {
+        const saldoRef = ref(db, `saldoInicial/${uid}/valor`);
+        onValue(saldoRef, snapshot => {
+          saldoInicial = snapshot.val() || 0.00;
+          document.getElementById("saldoInicial").value = saldoInicial.toFixed(2);
         });
       }
-      // Função para carregar aberturas, agrupadas por dia
-      function carregarAberturas(uid) {
-        const aberturasRef = ref(db, `aberturas/${uid}`);
-        onValue(aberturasRef, snapshot => {
-          const container = document.getElementById("openingList");
+
+      // Função para carregar transações PIX, agrupadas e com resumos
+      function carregarTransacoesPix(uid) {
+        const transacoesRef = ref(db, `transacoesPix/${uid}`);
+        onValue(transacoesRef, snapshot => {
+          const container = document.getElementById("pixList");
           container.innerHTML = "";
-          currentOpeningsData = [];
+          currentPixData = [];
+          let saldoTotal = saldoInicial;
+          let entradasMes = 0, saidasMes = 0;
+          let entradasSemana = 0, saidasSemana = 0;
+          let entradasDia = 0, saidasDia = 0;
+
+          const hoje = new Date();
+          const mesAtual = hoje.getMonth() + 1;
+          const anoAtual = hoje.getFullYear();
+          const semanaAtual = getWeekNumber(hoje);
+          const dataHoje = hoje.toISOString().split('T')[0];
+
           if (snapshot.exists()) {
             const data = snapshot.val();
             Object.entries(data).forEach(([key, item]) => {
-              currentOpeningsData.push({
+              currentPixData.push({
                 id: key,
                 ...item
               });
+              const valor = item.valor;
+              const transDate = new Date(item.dataTransacao);
+              const transMes = transDate.getMonth() + 1;
+              const transAno = transDate.getFullYear();
+              const transSemana = getWeekNumber(transDate);
+              const transDataStr = item.dataTransacao;
+
+              if (item.tipo === "entrada") {
+                saldoTotal += valor;
+                if (transMes === mesAtual && transAno === anoAtual) entradasMes += valor;
+                if (transSemana === semanaAtual && transAno === anoAtual) entradasSemana += valor;
+                if (transDataStr === dataHoje) entradasDia += valor;
+              } else {
+                saldoTotal -= valor;
+                if (transMes === mesAtual && transAno === anoAtual) saidasMes += valor;
+                if (transSemana === semanaAtual && transAno === anoAtual) saidasSemana += valor;
+                if (transDataStr === dataHoje) saidasDia += valor;
+              }
             });
             // Ordenar por data descendente
-            currentOpeningsData.sort((a, b) => new Date(b.dataAbertura) - new Date(a.dataAbertura));
+            currentPixData.sort((a, b) => new Date(b.dataTransacao) - new Date(a.dataTransacao));
             // Agrupar por data
-            const groupedByDate = currentOpeningsData.reduce((acc, item) => {
-              const dateKey = formatDateToBR(item.dataAbertura);
+            const groupedByDate = currentPixData.reduce((acc, item) => {
+              const dateKey = formatDateToBR(item.dataTransacao);
               if (!acc[dateKey]) acc[dateKey] = [];
               acc[dateKey].push(item);
               return acc;
@@ -479,91 +508,151 @@
             Object.entries(groupedByDate).forEach(([date, items]) => {
               const groupDiv = document.createElement("div");
               groupDiv.className = "card";
-              groupDiv.innerHTML = `<h4>Aberturas em ${date}</h4>`;
+              groupDiv.innerHTML = `<h4>Transações em ${date}</h4>`;
               items.forEach(item => {
                 const itemDiv = document.createElement("div");
                 itemDiv.style.marginBottom = "10px";
+                const cor = item.tipo === "entrada" ? "green" : "red";
                 itemDiv.innerHTML = `
-                  <strong>Produto Embalado:</strong> ${item.produtoEmbalado}<br>
-                  <strong>Unidades por Embalagem:</strong> ${item.unidadesPorEmbalagem}<br>
-                  <strong>Produto Derivado:</strong> ${item.produtoDerivado}<br>
-                  <button onclick="excluirAbertura('${item.id}')"><i class="fas fa-trash"></i> Excluir</button>
+                  <strong>Tipo:</strong> <span style="color: ${cor};">${item.tipo.charAt(0).toUpperCase() + item.tipo.slice(1)}</span><br>
+                  <strong>Valor:</strong> R$ ${item.valor.toFixed(2)}<br>
+                  <strong>Descrição:</strong> ${item.descricao}<br>
+                  <button onclick="excluirTransacaoPix('${item.id}')"><i class="fas fa-trash"></i> Excluir</button>
                 `;
                 groupDiv.appendChild(itemDiv);
               });
               container.appendChild(groupDiv);
             });
           } else {
-            container.innerHTML = "Nenhuma abertura registrada.";
+            container.innerHTML = "<p style='text-align: center; color: gray;'>Nenhuma transação registrada ainda.</p>";
           }
+
+          // Atualizar resumos
+          document.getElementById("saldoTotal").textContent = saldoTotal.toFixed(2);
+          document.getElementById("entradasMes").textContent = entradasMes.toFixed(2);
+          document.getElementById("saidasMes").textContent = saidasMes.toFixed(2);
+          document.getElementById("entradasSemana").textContent = entradasSemana.toFixed(2);
+          document.getElementById("saidasSemana").textContent = saidasSemana.toFixed(2);
+          document.getElementById("entradasDia").textContent = entradasDia.toFixed(2);
+          document.getElementById("saidasDia").textContent = saidasDia.toFixed(2);
         });
       }
-      window.editarEmprestimo = (id) => {
-        const user = auth.currentUser;
-        if (!user) return;
-        const itemRef = ref(db, `emprestimos/${user.uid}/${id}`);
-        onValue(itemRef, snapshot => {
+
+      // Nova função para carregar gastos Uber, com resumos
+      function carregarGastosUber(uid) {
+        const uberRef = ref(db, `uberExpenses/${uid}`);
+        onValue(uberRef, snapshot => {
+          const container = document.getElementById("uberList");
+          container.innerHTML = "";
+          currentUberData = [];
+          let gastosUberMes = 0, gastosUberSemana = 0, gastosUberDia = 0;
+
+          const hoje = new Date();
+          const mesAtual = hoje.getMonth() + 1;
+          const anoAtual = hoje.getFullYear();
+          const semanaAtual = getWeekNumber(hoje);
+          const dataHoje = hoje.toISOString().split('T')[0];
+
           if (snapshot.exists()) {
-            const item = snapshot.val();
-            document.getElementById("dataEmprestimo").value = item.dataEmprestimo;
-            document.getElementById("produto").value = item.produto;
-            document.getElementById("quantidadeEmprestada").value = item.quantidadeEmprestada;
-            document.getElementById("distribuidora").value = item.distribuidora;
-            document.getElementById("dataDevolucao").value = item.dataDevolucao;
-            document.getElementById("quantidadeDevolvida").value = item.quantidadeDevolvida;
-            document.getElementById("saldoDevedor").value = item.saldoDevedor;
-            document.getElementById("observacoes").value = item.observacoes;
-            editId = id;
+            const data = snapshot.val();
+            Object.entries(data).forEach(([key, item]) => {
+              currentUberData.push({
+                id: key,
+                ...item
+              });
+              const valor = item.valor;
+              const uberDate = new Date(item.dataUber);
+              const uberMes = uberDate.getMonth() + 1;
+              const uberAno = uberDate.getFullYear();
+              const uberSemana = getWeekNumber(uberDate);
+              const uberDataStr = item.dataUber;
+
+              if (uberMes === mesAtual && uberAno === anoAtual) gastosUberMes += valor;
+              if (uberSemana === semanaAtual && uberAno === anoAtual) gastosUberSemana += valor;
+              if (uberDataStr === dataHoje) gastosUberDia += valor;
+            });
+            // Ordenar por data descendente
+            currentUberData.sort((a, b) => new Date(b.dataUber) - new Date(a.dataUber));
+            // Agrupar por data
+            const groupedByDate = currentUberData.reduce((acc, item) => {
+              const dateKey = formatDateToBR(item.dataUber);
+              if (!acc[dateKey]) acc[dateKey] = [];
+              acc[dateKey].push(item);
+              return acc;
+            }, {});
+            // Renderizar grupos
+            Object.entries(groupedByDate).forEach(([date, items]) => {
+              const groupDiv = document.createElement("div");
+              groupDiv.className = "card";
+              groupDiv.innerHTML = `<h4>Gastos em ${date}</h4>`;
+              items.forEach(item => {
+                const itemDiv = document.createElement("div");
+                itemDiv.style.marginBottom = "10px";
+                itemDiv.innerHTML = `
+                  <strong>Valor:</strong> R$ ${item.valor.toFixed(2)}<br>
+                  <strong>Descrição:</strong> ${item.descricao}<br>
+                  <button onclick="excluirGastoUber('${item.id}')"><i class="fas fa-trash"></i> Excluir</button>
+                `;
+                groupDiv.appendChild(itemDiv);
+              });
+              container.appendChild(groupDiv);
+            });
+          } else {
+            container.innerHTML = "<p style='text-align: center; color: gray;'>Nenhum gasto Uber registrado ainda.</p>";
           }
-        }, {
-          onlyOnce: true
+
+          // Atualizar resumos Uber
+          document.getElementById("gastosUberMes").textContent = gastosUberMes.toFixed(2);
+          document.getElementById("gastosUberSemana").textContent = gastosUberSemana.toFixed(2);
+          document.getElementById("gastosUberDia").textContent = gastosUberDia.toFixed(2);
         });
-      };
-      window.excluirEmprestimo = (id) => {
+      }
+
+      // Função para excluir transação PIX
+      window.excluirTransacaoPix = (id) => {
         const user = auth.currentUser;
         if (!user) return;
-        const confirmacao = confirm("Tem certeza que deseja excluir este empréstimo?");
+        const confirmacao = confirm("Tem certeza que deseja excluir esta transação?");
         if (!confirmacao) return;
-        const itemRef = ref(db, `emprestimos/${user.uid}/${id}`);
+        const itemRef = ref(db, `transacoesPix/${user.uid}/${id}`);
         remove(itemRef)
           .then(() => {
-            alert("Empréstimo excluído com sucesso!");
-            carregarEmprestimos(user.uid);
-          })
-          .catch(err => alert("Erro ao excluir: " + err.message));
-      };
-      window.excluirAbertura = (id) => {
-        const user = auth.currentUser;
-        if (!user) return;
-        const confirmacao = confirm("Tem certeza que deseja excluir esta abertura?");
-        if (!confirmacao) return;
-        const itemRef = ref(db, `aberturas/${user.uid}/${id}`);
-        remove(itemRef)
-          .then(() => {
-            alert("Abertura excluída com sucesso!");
-            carregarAberturas(user.uid);
+            alert("Transação excluída com sucesso!");
+            carregarTransacoesPix(user.uid);
           })
           .catch(err => alert("Erro ao excluir: " + err.message));
       };
 
-      function limparFormularioEmprestimo() {
-        document.getElementById("dataEmprestimo").value = "";
-        document.getElementById("produto").value = "";
-        document.getElementById("quantidadeEmprestada").value = "";
-        document.getElementById("distribuidora").value = "";
-        document.getElementById("dataDevolucao").value = "";
-        document.getElementById("quantidadeDevolvida").value = "";
-        document.getElementById("saldoDevedor").value = "";
-        document.getElementById("observacoes").value = "";
+      // Nova função para excluir gasto Uber
+      window.excluirGastoUber = (id) => {
+        const user = auth.currentUser;
+        if (!user) return;
+        const confirmacao = confirm("Tem certeza que deseja excluir este gasto Uber?");
+        if (!confirmacao) return;
+        const itemRef = ref(db, `uberExpenses/${user.uid}/${id}`);
+        remove(itemRef)
+          .then(() => {
+            alert("Gasto Uber excluído com sucesso!");
+            carregarGastosUber(user.uid);
+          })
+          .catch(err => alert("Erro ao excluir: " + err.message));
+      };
+
+      // Função para limpar formulário de transação
+      function limparFormularioTransacao() {
+        document.getElementById("dataTransacao").value = new Date().toISOString().split('T')[0];
+        document.getElementById("tipoTransacao").value = "entrada";
+        document.getElementById("valorTransacao").value = "";
+        document.getElementById("descricaoTransacao").value = "";
       }
 
-      function limparFormularioAbertura() {
-        document.getElementById("produtoEmbalado").value = "";
-        document.getElementById("unidadesPorEmbalagem").value = "";
-        document.getElementById("produtoDerivado").value = "";
-        // Manter data atual
-        document.getElementById("dataAbertura").value = new Date().toISOString().split('T')[0];
+      // Nova função para limpar formulário de Uber
+      function limparFormularioUber() {
+        document.getElementById("dataUber").value = new Date().toISOString().split('T')[0];
+        document.getElementById("valorUber").value = "";
+        document.getElementById("descricaoUber").value = "";
       }
+
       // Função auxiliar para carregar imagem como base64
       function getBase64Image(url) {
         return new Promise((resolve, reject) => {
@@ -582,69 +671,11 @@
           img.onerror = (err) => reject(err);
         });
       }
-      // Exportação para PDF de empréstimos (mantida igual)
-      document.getElementById("exportPdfBtn").onclick = async () => {
-        if (currentLoansData.length === 0) {
-          alert("Não há empréstimos para exportar.");
-          return;
-        }
-        const {
-          jsPDF
-        } = window.jspdf;
-        const doc = new jsPDF();
-        let startY = 20;
-        try {
-          const imageUrl = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQah2QIOfwC0zx1PXhE11jprq5zvwglscFUFA&s';
-          const imageData = await getBase64Image(imageUrl);
-          doc.addImage(imageData, 'PNG', 10, 10, 40, 40); // Posição e tamanho da imagem (ajuste conforme necessário)
-          doc.setFontSize(16);
-          doc.text("Relatório De Empréstimos Casa Pedro Ferreira", 55, 30); // Ajuste a posição do texto para ao lado da imagem
-          startY = 50; // Ajuste o início da tabela abaixo da imagem e título
-        } catch (e) {
-          console.error("Erro ao carregar imagem:", e);
-          // Prosseguir sem imagem
-          doc.setFontSize(16);
-          doc.text("Relatório de Empréstimos", 10, 10);
-          startY = 20;
-        }
-        const tableColumn = ["Produto", "Data Empréstimo", "Qtde. Empr.", "Distribuidora", "Data Dev.", "Qtde. Dev.", "Saldo Devedor", "Status"];
-        const tableRows = [];
-        currentLoansData.forEach(loan => {
-          const loanData = [
-            loan.produto,
-            formatDateToBR(loan.dataEmprestimo),
-            loan.quantidadeEmprestada,
-            loan.distribuidora,
-            formatDateToBR(loan.dataDevolucao),
-            loan.quantidadeDevolvida,
-            loan.saldoDevedor,
-            loan.devolvido ? "Devolvido" : "Pendente"
-          ];
-          tableRows.push(loanData);
-        });
-        doc.autoTable({
-          head: [tableColumn],
-          body: tableRows,
-          startY: startY,
-          styles: {
-            fontSize: 8,
-            cellPadding: 2,
-            overflow: 'linebreak'
-          },
-          headStyles: {
-            fillColor: [40, 167, 69],
-            textColor: [255, 255, 255]
-          },
-          alternateRowStyles: {
-            fillColor: [240, 240, 240]
-          }
-        });
-        doc.save("relatorio_emprestimos.pdf");
-      };
-      // Exportação para PDF de aberturas
-      document.getElementById("exportPdfOpeningsBtn").onclick = async () => {
-        if (currentOpeningsData.length === 0) {
-          alert("Não há aberturas para exportar.");
+
+      // Exportação para PDF de transações PIX
+      document.getElementById("exportPdfPixBtn").onclick = async () => {
+        if (currentPixData.length === 0) {
+          alert("Não há transações PIX para exportar.");
           return;
         }
         const {
@@ -657,24 +688,24 @@
           const imageData = await getBase64Image(imageUrl);
           doc.addImage(imageData, 'PNG', 10, 10, 40, 40);
           doc.setFontSize(16);
-          doc.text("Relatório De Aberturas Casa Pedro Ferreira", 55, 30);
+          doc.text("Relatório De Transações PIX Casa Pedro Ferreira", 55, 30);
           startY = 50;
         } catch (e) {
           console.error("Erro ao carregar imagem:", e);
           doc.setFontSize(16);
-          doc.text("Relatório de Aberturas", 10, 10);
+          doc.text("Relatório de Transações PIX", 10, 10);
           startY = 20;
         }
-        const tableColumn = ["Data Abertura", "Produto Embalado", "Unidades por Embalagem", "Produto Derivado"];
+        const tableColumn = ["Data", "Tipo", "Valor (R$)", "Descrição"];
         const tableRows = [];
-        currentOpeningsData.forEach(opening => {
-          const openingData = [
-            formatDateToBR(opening.dataAbertura),
-            opening.produtoEmbalado,
-            opening.unidadesPorEmbalagem,
-            opening.produtoDerivado
+        currentPixData.forEach(trans => {
+          const transData = [
+            formatDateToBR(trans.dataTransacao),
+            trans.tipo.charAt(0).toUpperCase() + trans.tipo.slice(1),
+            trans.valor.toFixed(2),
+            trans.descricao
           ];
-          tableRows.push(openingData);
+          tableRows.push(transData);
         });
         doc.autoTable({
           head: [tableColumn],
@@ -693,112 +724,163 @@
             fillColor: [240, 240, 240]
           }
         });
-        doc.save("relatorio_aberturas.pdf");
+        doc.save("relatorio_transacoes_pix.pdf");
       };
-      // Exportação para Excel de empréstimos (mantida igual)
-      document.getElementById("exportExcelBtn").onclick = () => {
-        if (currentLoansData.length === 0) {
-          alert("Não há empréstimos para exportar.");
-          return;
-        }
-        const worksheet = XLSX.utils.json_to_sheet(currentLoansData.map(loan => ({
-          "Produto": loan.produto,
-          "Data Empréstimo": formatDateToBR(loan.dataEmprestimo),
-          "Quantidade Emprestada": loan.quantidadeEmprestada,
-          "Distribuidora": loan.distribuidora,
-          "Data Devolução": formatDateToBR(loan.dataDevolucao),
-          "Quantidade Devolvida": loan.quantidadeDevolvida,
-          "Saldo Devedor": loan.saldoDevedor,
-          "Observações": loan.observacoes,
-          "Status": loan.devolvido ? "Devolvido" : "Pendente"
-        })));
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Empréstimos");
-        XLSX.writeFile(workbook, "relatorio_emprestimos.xlsx");
-      };
-      // Exportação para Excel de aberturas
-      document.getElementById("exportExcelOpeningsBtn").onclick = () => {
-        if (currentOpeningsData.length === 0) {
-          alert("Não há aberturas para exportar.");
-          return;
-        }
-        const worksheet = XLSX.utils.json_to_sheet(currentOpeningsData.map(opening => ({
-          "Data Abertura": formatDateToBR(opening.dataAbertura),
-          "Produto Embalado": opening.produtoEmbalado,
-          "Unidades por Embalagem": opening.unidadesPorEmbalagem,
-          "Produto Derivado": opening.produtoDerivado
-        })));
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Aberturas");
-        XLSX.writeFile(workbook, "relatorio_aberturas.xlsx");
-      };
-      // Enviar relatório de empréstimos por número (mantido igual)
-      document.getElementById("sendReportBtn").onclick = () => {
-        const phoneNumber = document.getElementById("phoneNumber").value.trim();
-        if (!phoneNumber) {
-          alert("Por favor, insira um número de telefone.");
-          return;
-        }
-        if (currentLoansData.length === 0) {
-          alert("Não há empréstimos para enviar no relatório.");
-          return;
-        }
-        let reportMessage = "Relatório de Empréstimos:\n\n";
-        currentLoansData.forEach(loan => {
-          reportMessage += `Produto: ${loan.produto}\n`;
-          reportMessage += `Data Empréstimo: ${formatDateToBR(loan.dataEmprestimo)}\n`;
-          reportMessage += `Quantidade Emprestada: ${loan.quantidadeEmprestada}\n`;
-          reportMessage += `Distribuidora: ${loan.distribuidora}\n`;
-          reportMessage += `Data Devolução: ${formatDateToBR(loan.dataDevolucao)}\n`;
-          reportMessage += `Quantidade Devolvida: ${loan.quantidadeDevolvida}\n`;
-          reportMessage += `Saldo Devedor: ${loan.saldoDevedor}\n`;
-          reportMessage += `Status: ${loan.devolvido ? "Devolvido" : "Pendente"}\n`;
-          reportMessage += `--------------------------------------\n`;
-        });
-        const confirmSend = confirm("Isso abrirá o WhatsApp/SMS com a mensagem preenchida. Deseja continuar?");
-        if (confirmSend) {
-          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(reportMessage)}`;
-          window.open(whatsappUrl, '_blank');
-          alert("Tentando abrir o WhatsApp para enviar o relatório. Se não funcionar, verifique se o número está correto e se o WhatsApp está configurado.");
-        }
-      };
-      // Enviar relatório de aberturas por número
-      document.getElementById("sendOpeningsReportBtn").onclick = () => {
-        const phoneNumber = document.getElementById("phoneNumber").value.trim();
-        if (!phoneNumber) {
-          alert("Por favor, insira um número de telefone.");
-          return;
-        }
-        if (currentOpeningsData.length === 0) {
-          alert("Não há aberturas para enviar no relatório.");
-          return;
-        }
-        let reportMessage = "Relatório de Aberturas de Embalagens:\n\n";
-        currentOpeningsData.forEach(opening => {
-          reportMessage += `Data Abertura: ${formatDateToBR(opening.dataAbertura)}\n`;
-          reportMessage += `Produto Embalado: ${opening.produtoEmbalado}\n`;
-          reportMessage += `Unidades por Embalagem: ${opening.unidadesPorEmbalagem}\n`;
-          reportMessage += `Produto Derivado: ${opening.produtoDerivado}\n`;
-          reportMessage += `--------------------------------------\n`;
-        });
-        const confirmSend = confirm("Isso abrirá o WhatsApp/SMS com a mensagem preenchida. Deseja continuar?");
-        if (confirmSend) {
-          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(reportMessage)}`;
-          window.open(whatsappUrl, '_blank');
-          alert("Tentando abrir o WhatsApp para enviar o relatório. Se não funcionar, verifique se o número está correto e se o WhatsApp está configurado.");
-        }
-      };
-      // Cálculo automático do saldo devedor (mantido igual)
-      document.getElementById("quantidadeEmprestada").addEventListener("input", calcularSaldoDevedor);
-      document.getElementById("quantidadeDevolvida").addEventListener("input", calcularSaldoDevedor);
 
-      function calcularSaldoDevedor() {
-        const quantidadeEmprestada = parseInt(document.getElementById("quantidadeEmprestada").value) || 0;
-        const quantidadeDevolvida = parseInt(document.getElementById("quantidadeDevolvida").value) || 0;
-        const saldoDevedor = quantidadeEmprestada - quantidadeDevolvida;
-        document.getElementById("saldoDevedor").value = saldoDevedor;
-      }
-      // Modo escuro (mantido igual)
+      // Nova exportação para PDF de gastos Uber
+      document.getElementById("exportPdfUberBtn").onclick = async () => {
+        if (currentUberData.length === 0) {
+          alert("Não há gastos Uber para exportar.");
+          return;
+        }
+        const {
+          jsPDF
+        } = window.jspdf;
+        const doc = new jsPDF();
+        let startY = 20;
+        try {
+          const imageUrl = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQah2QIOfwC0zx1PXhE11jprq5zvwglscFUFA&s';
+          const imageData = await getBase64Image(imageUrl);
+          doc.addImage(imageData, 'PNG', 10, 10, 40, 40);
+          doc.setFontSize(16);
+          doc.text("Relatório De Gastos Uber Casa Pedro Ferreira", 55, 30);
+          startY = 50;
+        } catch (e) {
+          console.error("Erro ao carregar imagem:", e);
+          doc.setFontSize(16);
+          doc.text("Relatório de Gastos Uber", 10, 10);
+          startY = 20;
+        }
+        const tableColumn = ["Data", "Valor (R$)", "Descrição"];
+        const tableRows = [];
+        currentUberData.forEach(uber => {
+          const uberData = [
+            formatDateToBR(uber.dataUber),
+            uber.valor.toFixed(2),
+            uber.descricao
+          ];
+          tableRows.push(uberData);
+        });
+        doc.autoTable({
+          head: [tableColumn],
+          body: tableRows,
+          startY: startY,
+          styles: {
+            fontSize: 8,
+            cellPadding: 2,
+            overflow: 'linebreak'
+          },
+          headStyles: {
+            fillColor: [40, 167, 69],
+            textColor: [255, 255, 255]
+          },
+          alternateRowStyles: {
+            fillColor: [240, 240, 240]
+          }
+        });
+        doc.save("relatorio_gastos_uber.pdf");
+      };
+
+      // Exportação para Excel de transações PIX
+      document.getElementById("exportExcelPixBtn").onclick = () => {
+        if (currentPixData.length === 0) {
+          alert("Não há transações PIX para exportar.");
+          return;
+        }
+        const worksheet = XLSX.utils.json_to_sheet(currentPixData.map(trans => ({
+          "Data Transação": formatDateToBR(trans.dataTransacao),
+          "Tipo": trans.tipo.charAt(0).toUpperCase() + trans.tipo.slice(1),
+          "Valor (R$)": trans.valor.toFixed(2),
+          "Descrição": trans.descricao
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Transações PIX");
+        XLSX.writeFile(workbook, "relatorio_transacoes_pix.xlsx");
+      };
+
+      // Nova exportação para Excel de gastos Uber
+      document.getElementById("exportExcelUberBtn").onclick = () => {
+        if (currentUberData.length === 0) {
+          alert("Não há gastos Uber para exportar.");
+          return;
+        }
+        const worksheet = XLSX.utils.json_to_sheet(currentUberData.map(uber => ({
+          "Data Gasto": formatDateToBR(uber.dataUber),
+          "Valor (R$)": uber.valor.toFixed(2),
+          "Descrição": uber.descricao
+        })));
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Gastos Uber");
+        XLSX.writeFile(workbook, "relatorio_gastos_uber.xlsx");
+      };
+
+      // Função para enviar relatório de PIX por número
+      document.getElementById("sendPixReportBtn").onclick = () => {
+        const phoneNumber = document.getElementById("phoneNumber").value.trim();
+        if (!phoneNumber) {
+          alert("Por favor, insira um número de telefone.");
+          return;
+        }
+        if (currentPixData.length === 0) {
+          alert("Não há transações PIX para enviar no relatório.");
+          return;
+        }
+        let reportMessage = "Relatório de Transações PIX:\n\n";
+        reportMessage += `Saldo Inicial: R$ ${saldoInicial.toFixed(2)}\n`;
+        reportMessage += `Saldo Total Atual: R$ ${document.getElementById("saldoTotal").textContent}\n\n`;
+        currentPixData.forEach(trans => {
+          reportMessage += `Data: ${formatDateToBR(trans.dataTransacao)}\n`;
+          reportMessage += `Tipo: ${trans.tipo.charAt(0).toUpperCase() + trans.tipo.slice(1)}\n`;
+          reportMessage += `Valor: R$ ${trans.valor.toFixed(2)}\n`;
+          reportMessage += `Descrição: ${trans.descricao}\n`;
+          reportMessage += `--------------------------------------\n`;
+        });
+        reportMessage += `\nResumo:\n`;
+        reportMessage += `Entradas no Mês: R$ ${document.getElementById("entradasMes").textContent}\n`;
+        reportMessage += `Saídas no Mês: R$ ${document.getElementById("saidasMes").textContent}\n`;
+        reportMessage += `Entradas na Semana: R$ ${document.getElementById("entradasSemana").textContent}\n`;
+        reportMessage += `Saídas na Semana: R$ ${document.getElementById("saidasSemana").textContent}\n`;
+        reportMessage += `Entradas no Dia: R$ ${document.getElementById("entradasDia").textContent}\n`;
+        reportMessage += `Saídas no Dia: R$ ${document.getElementById("saidasDia").textContent}\n`;
+        const confirmSend = confirm("Isso abrirá o WhatsApp com a mensagem preenchida. Deseja continuar?");
+        if (confirmSend) {
+          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(reportMessage)}`;
+          window.open(whatsappUrl, '_blank');
+          alert("Tentando abrir o WhatsApp. Verifique o número se não funcionar.");
+        }
+      };
+
+      // Nova função para enviar relatório de Uber por número
+      document.getElementById("sendUberReportBtn").onclick = () => {
+        const phoneNumber = document.getElementById("phoneNumber").value.trim();
+        if (!phoneNumber) {
+          alert("Por favor, insira um número de telefone.");
+          return;
+        }
+        if (currentUberData.length === 0) {
+          alert("Não há gastos Uber para enviar no relatório.");
+          return;
+        }
+        let reportMessage = "Relatório de Gastos Uber:\n\n";
+        currentUberData.forEach(uber => {
+          reportMessage += `Data: ${formatDateToBR(uber.dataUber)}\n`;
+          reportMessage += `Valor: R$ ${uber.valor.toFixed(2)}\n`;
+          reportMessage += `Descrição: ${uber.descricao}\n`;
+          reportMessage += `--------------------------------------\n`;
+        });
+        reportMessage += `\nResumo:\n`;
+        reportMessage += `Gastos no Mês: R$ ${document.getElementById("gastosUberMes").textContent}\n`;
+        reportMessage += `Gastos na Semana: R$ ${document.getElementById("gastosUberSemana").textContent}\n`;
+        reportMessage += `Gastos no Dia: R$ ${document.getElementById("gastosUberDia").textContent}\n`;
+        const confirmSend = confirm("Isso abrirá o WhatsApp com a mensagem preenchida. Deseja continuar?");
+        if (confirmSend) {
+          const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(reportMessage)}`;
+          window.open(whatsappUrl, '_blank');
+          alert("Tentando abrir o WhatsApp. Verifique o número se não funcionar.");
+        }
+      };
+
+      // Modo escuro
       const themeToggle = document.getElementById("themeToggle");
       themeToggle.addEventListener("click", () => {
         const currentTheme = document.body.getAttribute("data-theme") || "light";
@@ -811,15 +893,15 @@
       const savedTheme = localStorage.getItem("theme") || "light";
       document.body.setAttribute("data-theme", savedTheme);
       themeToggle.innerHTML = savedTheme === "light" ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+
       // Funcionalidade de accordion
       document.querySelectorAll(".accordion-header").forEach(header => {
         header.addEventListener("click", () => {
+          header.classList.toggle("active");
           const content = header.nextElementSibling;
           content.classList.toggle("active");
         });
       });
     </script>
-
   </body>
-
 </html>
